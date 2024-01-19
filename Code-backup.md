@@ -2,7 +2,7 @@ This is where old code goes to ~die~ await possible resuscitation.
 
 ## Events widget
 
-### Code from src/components/shared/events.js
+### Code from events.js
 
 ```
 import React from 'react';
