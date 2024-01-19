@@ -1,8 +1,8 @@
 This is where old code goes to ~die~ await possible resuscitation.
 
-Events widget
+## Events widget
 
-src/components/shared/events.js
+### Code from src/components/shared/events.js
 
 ```
 import React from 'react';
@@ -141,4 +141,97 @@ Events.defaultProps = {
 
 export default Events
 
+```
+
+### Code from gatsby-config.js
+```
+    {
+      resolve: `gatsby-source-wordpress`,
+      options: {
+        catchLinks: false,
+        url:
+        // allows a fallback url if WPGRAPHQL_URL is not set in the env, this may be a local or remote WP instance.
+          process.env.WPGRAPHQL_URL ||
+          `https://live-ug-news.pantheonsite.io/graphql`,
+        schema: {
+          //Prefixes all WP Types with "Wp" so "Post and allPost" become "WpPost and allWpPost".
+          typePrefix: `Wp`,
+          perPage: 20,
+          requestConcurrency: 2,
+          previewRequestConcurrency: 2,
+          timeout: 60000,
+        },
+        develop: {
+          //caches media files outside of Gatsby's default cache an thus allows them to persist through a cache reset.
+          hardCacheMediaFiles: true,
+        },
+        type: {
+          Event: {
+            limit:
+              process.env.NODE_ENV === `development`
+                ? // Lets just pull 25 posts in development to make it easy on ourselves (aka. faster).
+                  5
+                : // and we don't actually need more than 50 in production for this particular site
+                  50,
+          },
+          Comment: {exclude: true},
+          Menu: {exclude: true},
+          MenuItem: {exclude: true},
+          Taxonomy: {exclude: true},
+          Category: {exclude: true},
+          UserRole: {exclude: true},
+          PostFormat: {exclude: true},
+          Page: {exclude: true},
+          Post: {exclude: true},
+          Tag: {exclude: true},
+          User: {exclude: true},
+        },
+      },
+    },
+```
+
+### Code from gatsby-node.js
+
+```
+    type WpEventToEventsCategoryConnection implements Node {
+      nodes: [WpEventsCategory]
+    }
+    type WpEventsCategory implements Node {
+      name: String
+    }
+    `,
+
+    schema.buildObjectType({
+      name: `WpEvent`,
+      interfaces: [`Node`],
+      fields: {
+        endDate: `String`,
+        startDate: `String`,
+        title: `String`,
+        url: `String`,
+        eventsCategories: `WpEventToEventsCategoryConnection`,
+        isPast: {
+          type: `Boolean`,
+          resolve: (source) => new Date(source.startDate) < new Date(),
+        },
+      },
+    }),
+```
+
+### Code from widgets.js
+
+`import Events from 'components/shared/events';`
+
+From the widgetSelector switch statement:
+```
+    case "paragraph__events_widget":
+        return <Events eventData={widget} />;
+```
+
+From the graphql query:
+
+```
+    ... on paragraph__events_widget {
+      ...EventsParagraphFragment
+    }
 ```
